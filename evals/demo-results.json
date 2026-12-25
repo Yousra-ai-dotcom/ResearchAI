@@ -1,0 +1,117 @@
+{
+  "cases": 12,
+  "boundary_pass_count": 12,
+  "citation_integrity_count": 12,
+  "mean_duration_ms": 0,
+  "limitation": "Small hand-selected demo test set only; not a factual-accuracy or live-provider benchmark.",
+  "results": [
+    {
+      "question": "Comment fonctionne le RAG ?",
+      "expected_evidence": true,
+      "has_evidence": true,
+      "boundary_pass": true,
+      "valid_citations": true,
+      "citation_coverage_pct": 100,
+      "duration_ms": 0
+    },
+    {
+      "question": "Comparer les workflows et les agents IA.",
+      "expected_evidence": true,
+      "has_evidence": true,
+      "boundary_pass": true,
+      "valid_citations": true,
+      "citation_coverage_pct": 100,
+      "duration_ms": 0
+    },
+    {
+      "question": "Quel est le rôle de LangGraph dans l’orchestration ?",
+      "expected_evidence": true,
+      "has_evidence": true,
+      "boundary_pass": true,
+      "valid_citations": true,
+      "citation_coverage_pct": 100,
+      "duration_ms": 0
+    },
+    {
+      "question": "Comment fonctionne ReAct pour utiliser des outils ?",
+      "expected_evidence": true,
+      "has_evidence": true,
+      "boundary_pass": true,
+      "valid_citations": true,
+      "citation_coverage_pct": 100,
+      "duration_ms": 0
+    },
+    {
+      "question": "Comment évaluer un système RAG avec RAGAS ?",
+      "expected_evidence": true,
+      "has_evidence": true,
+      "boundary_pass": true,
+      "valid_citations": true,
+      "citation_coverage_pct": 100,
+      "duration_ms": 0
+    },
+    {
+      "question": "Comment LoRA adapte un modèle pré-entraîné ?",
+      "expected_evidence": true,
+      "has_evidence": true,
+      "boundary_pass": true,
+      "valid_citations": true,
+      "citation_coverage_pct": 100,
+      "duration_ms": 0
+    },
+    {
+      "question": "Comment fonctionne l'attention dans le Transformer ?",
+      "expected_evidence": true,
+      "has_evidence": true,
+      "boundary_pass": true,
+      "valid_citations": true,
+      "citation_coverage_pct": 100,
+      "duration_ms": 0
+    },
+    {
+      "question": "What is the difference between RAG and agents?",
+      "expected_evidence": true,
+      "has_evidence": true,
+      "boundary_pass": true,
+      "valid_citations": true,
+      "citation_coverage_pct": 100,
+      "duration_ms": 0
+    },
+    {
+      "question": "Comment réparer une poignée de congélateur ?",
+      "expected_evidence": false,
+      "has_evidence": false,
+      "boundary_pass": true,
+      "valid_citations": true,
+      "citation_coverage_pct": 0,
+      "duration_ms": 0
+    },
+    {
+      "question": "Quelle est la recette d’un gâteau au citron ?",
+      "expected_evidence": false,
+      "has_evidence": false,
+      "boundary_pass": true,
+      "valid_citations": true,
+      "citation_coverage_pct": 0,
+      "duration_ms": 0
+    },
+    {
+      "question": "Quels sont les horaires de train demain ?",
+      "expected_evidence": false,
+      "has_evidence": false,
+      "boundary_pass": true,
+      "valid_citations": true,
+      "citation_coverage_pct": 0,
+      "duration_ms": 0
+    },
+    {
+      "question": "Quelle est la météo de Casablanca ?",
+      "expected_evidence": false,
+      "has_evidence": false,
+      "boundary_pass": true,
+      "valid_citations": true,
+      "citation_coverage_pct": 0,
+      "duration_ms": 0
+    }
+  ]
+}

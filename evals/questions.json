@@ -1,0 +1,14 @@
+[
+  {"question":"Comment fonctionne le RAG ?", "expect_evidence":true},
+  {"question":"Comparer les workflows et les agents IA.", "expect_evidence":true},
+  {"question":"Quel est le rôle de LangGraph dans l’orchestration ?", "expect_evidence":true},
+  {"question":"Comment fonctionne ReAct pour utiliser des outils ?", "expect_evidence":true},
+  {"question":"Comment évaluer un système RAG avec RAGAS ?", "expect_evidence":true},
+  {"question":"Comment LoRA adapte un modèle pré-entraîné ?", "expect_evidence":true},
+  {"question":"Comment fonctionne l'attention dans le Transformer ?", "expect_evidence":true},
+  {"question":"What is the difference between RAG and agents?", "language":"en","expect_evidence":true},
+  {"question":"Comment réparer une poignée de congélateur ?", "expect_evidence":false},
+  {"question":"Quelle est la recette d’un gâteau au citron ?", "expect_evidence":false},
+  {"question":"Quels sont les horaires de train demain ?", "expect_evidence":false},
+  {"question":"Quelle est la météo de Casablanca ?", "expect_evidence":false}
+]

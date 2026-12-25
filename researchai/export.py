@@ -7,6 +7,13 @@ def markdown(report: ResearchReport) -> str:
         for p in sec.paragraphs:
             out.append(p.text+" "+" ".join(f"[{sid}]" for sid in p.source_ids))
             out.append("")
+    if any(e.supports for e in report.evidence):
+        out+=["## Extraits justificatifs (texte des sources)"]
+        for e in report.evidence:
+            out.append(f"- {e.id} : {e.claim}")
+            for support in e.supports:
+                out.append(f"  - [{support.source_id}] « {support.quote} »")
+        out.append("")
     out+=["## Sources"]+[f"- [{s.id}] {s.title} — {s.url}" for s in report.sources]
     out+=["","## Limites"]+["- "+w for w in report.warnings+report.gaps]
     out+=["","## Indicateurs (structurels)"]+[f"- {k}: {v}" for k,v in report.metrics.model_dump().items()]

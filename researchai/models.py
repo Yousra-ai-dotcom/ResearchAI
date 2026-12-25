@@ -33,17 +33,28 @@ class Source(BaseModel):
     domain: str = ""
     query_ids: list[str] = Field(default_factory=list)
     kind: Literal["paper", "documentation", "article", "web"] = "web"
+    retrieval_score: float | None = Field(default=None, ge=0, le=1)
+    relevance_score: float | None = Field(default=None, ge=0, le=1)
+    reviewed: bool = False
+
+
+class SupportQuote(BaseModel):
+    source_id: str
+    quote: str = Field(min_length=12, max_length=600)
 
 
 class Evidence(BaseModel):
+    id: str = ""
     claim: str = Field(min_length=1, max_length=1000)
     source_ids: list[str] = Field(min_length=1, max_length=8)
     query_ids: list[str] = Field(default_factory=list)
+    supports: list[SupportQuote] = Field(default_factory=list)
 
 
 class Paragraph(BaseModel):
     text: str = Field(min_length=1, max_length=1600)
     source_ids: list[str] = Field(default_factory=list, max_length=8)
+    evidence_ids: list[str] = Field(default_factory=list)
 
 
 class Section(BaseModel):
@@ -60,6 +71,13 @@ class Metrics(BaseModel):
     distinct_domains: int
     iterations: int
     duration_ms: int
+    reviewed_sources: int | None = None
+    quote_checks: int | None = None
+    accepted_quotes: int | None = None
+    mean_citations_per_paragraph: float | None = None
+    model_calls: int | None = None
+    search_calls: int | None = None
+    stage_durations_ms: dict[str, int] = Field(default_factory=dict)
 
 
 class ResearchReport(BaseModel):

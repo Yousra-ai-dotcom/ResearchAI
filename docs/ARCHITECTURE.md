@@ -4,9 +4,9 @@
 1. `POST /api/research` valide une question et insère un job dans SQLite. Le client reçoit l'identifiant avant l'exécution.
 2. Le service Jobs exécute au maximum deux workflows simultanés et limite à douze les jobs non terminés.
 3. Planner produit des requêtes avec des identifiants Q1… ; Researcher interroge les fournisseurs avec un contrat commun et déduplique les URL.
-4. Verifier retient des affirmations et leurs IDs S1… ; les identifiants non trouvés sont éliminés, et les liens vers les requêtes dérivent des données de collecte, pas du modèle.
-5. En live, si des lacunes subsistent et qu'une requête différente est proposée, la branche refine relance la recherche. Le budget impose 1 à 3 itérations selon profondeur.
-6. Writer produit des sections/paragraphes JSON. Chaque paragraphe doit comporter des références parmi les preuves retenues. Les IDs inconnus, absents ou incorporés manuellement dans le texte déclenchent un rapport de repli.
+4. Le classement hybride sélectionne les sources à examiner. Verifier produit des affirmations E1… avec au plus deux extraits exacts reliés aux sources S1… ; le backend rejette les extraits absents et les IDs inconnus, et dérive les liens vers les requêtes.
+5. En live, si une lacune matérielle subsiste, que le nombre de preuves ou leur couverture est insuffisant et qu'une requête différente est proposée, la branche refine relance la recherche. Le budget impose 1 à 3 itérations selon profondeur.
+6. Writer organise les IDs de preuves dans des sections. Le backend insère les affirmations retenues et leurs références. Les IDs inconnus, répétés ou absents déclenchent un rapport de repli.
 7. Les métriques et le rapport sont persistés. Les événements sont diffusés par SSE et rejouables après reconnexion.
 
 ## Interfaces et invariants
@@ -19,6 +19,8 @@
 - Aucun texte externe n'est rendu en HTML ; le DOM utilise textContent. Les liens sont limités à HTTP et HTTPS.
 
 ## Choix
+**Sélection hybride et traçabilité** : voir [V2.md](V2.md) pour les budgets, la vérification textuelle, la mesure des performances et les limites.
+
 **LangGraph** : graphe explicite, transitions conditionnelles et état partagé. Le moteur natif conserve la même logique pour les installations minimales.
 
 **FastAPI + Pydantic** : contrats typés, validation automatique, documentation OpenAPI.

@@ -1,7 +1,7 @@
 # ResearchAI
 
 **Assistant de recherche multi-agents avec preuves et citations traçables**  
-Projet personnel d'AI Engineering — Yousra Ameur.
+Projet personnel d'AI Engineering — Yousra Ameur. **Version 2.0.0**.
 
 ResearchAI transforme une question en un rapport structuré, avec un plan de recherche, une collecte de sources, une revue des preuves, des citations cliquables et un journal des agents. Le projet inclut API, interface, stockage, orchestration, tests, benchmark démo, Docker et CI.
 
@@ -13,11 +13,11 @@ ResearchAI transforme une question en un rapport structuré, avec un plan de rec
 2. Ouvre son terminal et exécute :
 
 ```bash
-python3 --version  # Python 3.11 ou 3.12 recommandé
+python3 --version  # Python 3.10+, 3.11 ou 3.12 recommandé
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-cp .env.example .env
+test -f .env || cp .env.example .env
 python -m uvicorn researchai.main:app --reload
 ```
 
@@ -27,6 +27,17 @@ python -m uvicorn researchai.main:app --reload
 Sur Windows : utilise `.venv\Scripts\Activate.ps1` dans PowerShell et `Copy-Item .env.example .env`.
 
 Option sans LangGraph (si installation difficile) : `pip install -r requirements-base.txt` puis `RESEARCHAI_ENGINE=native` dans `.env`. Les mêmes étapes et limites de recherche sont exécutées par le moteur Python natif.
+
+## Nouveautés V2
+
+- Classement hybride : score de recherche, recouvrement lexical et type de domaine ; sélection de sources diversifiées.
+- Vérification textuelle des extraits originaux et attribution explicite au document. Le score de pertinence n'est pas un score de fiabilité.
+- Le Writer organise les affirmations du Verifier ; le backend conserve leur texte, calcule les références et limite chaque preuve à deux sources.
+- Budget de requêtes et de sources adapté à la profondeur, refinements conditionnels, conservation des résultats des recherches qui réussissent.
+- Mesures de temps cumulées par agent, appels réseau, extraits acceptés, sources examinées et citations par paragraphe.
+- Compatibilité des anciens rapports SQLite et prise en compte de Python 3.10.
+
+Voir [notes de version et protocole de comparaison](docs/V2.md). La traçabilité ne constitue pas une preuve d'exactitude : le lien sémantique entre un extrait et une affirmation demande une évaluation indépendante.
 
 ## Fonctionnalités
 
@@ -46,10 +57,10 @@ Option sans LangGraph (si installation difficile) : `pip install -r requirements
 | | Démo | Live |
 |---|---|---|
 | Sources | Sept références locales (agents, RAG, LLM, LoRA, Transformer) | Tavily, accès web réel |
-| Planificateur | Déterministe | Ollama, JSON structuré |
-| Vérificateur | Restitution d'extraits sélectionnés | Revue de pertinence par modèle avec filtrage des IDs |
-| Rédacteur | Synthèse déterministe du corpus | Génération conditionnée par les preuves |
-| Itérations | Une seule passe | Jusqu'à 1, 2 ou 3 selon profondeur et lacunes |
+| Planificateur | Déterministe | Ollama, JSON structuré (question directe en rapide) |
+| Vérificateur | Restitution d'extraits sélectionnés | Revue de pertinence par modèle avec contrôle exact des extraits et filtrage des IDs |
+| Rédacteur | Synthèse déterministe du corpus | Organisation des affirmations retenues ; références dérivées par le backend |
+| Itérations | Une seule passe | Jusqu'à 1, 2 ou 3 selon profondeur et lacunes matérielles |
 | Internet / identifiants | Non (après installation) | Clé Tavily et Ollama disponible |
 
 Un sujet hors corpus peut ne donner aucune preuve. Ne pas confondre une absence de résultat démo avec une absence de preuve sur Internet.
@@ -83,7 +94,7 @@ Redémarre FastAPI. Sélectionne « Web + LLM local » dans la page Recherche. L
 
 ![Rapport avec preuves](docs/screenshots/rapport.png)
 
-Les captures supplémentaires (sources, historique, statistiques, thème sombre et mobile) sont dans `docs/screenshots/`.
+Captures de la V1 (illustratives ; la V2 ajoute le classement et la traçabilité). Les captures supplémentaires (sources, historique, statistiques, thème sombre et mobile) sont dans `docs/screenshots/`.
 
 ## Architecture
 

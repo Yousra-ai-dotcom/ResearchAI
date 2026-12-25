@@ -172,7 +172,8 @@ function renderProgress(){
     const isDone=last?.status==="completed";if(isDone)completed++;
     const active=last?.status==="started" && !terminal.has(state.job?.status);
     const card=create("div",null,"agent-card"+(isDone?" finished":active?" running":""));
-    const info=create("div");info.append(create("b",names[key]),create("small",isDone?(last.duration_ms!=null?dur(last.duration_ms)+" · ":"")+"Terminé":active?"En cours…":"En attente"));
+    const elapsed=items.filter(e=>e.status==="completed").reduce((total,e)=>total+(e.duration_ms||0),0);
+    const info=create("div");info.append(create("b",names[key]),create("small",isDone?dur(elapsed)+" · Terminé":active?"En cours…":"En attente"));
     if(last)info.append(create("small",last.detail));
     card.append(create("span",icon,"agent-icon "+key),info);grid.append(card);
   });
@@ -193,7 +194,7 @@ function renderTrace(){
 function metric(title,value,detail){const card=create("div",null,"card metric");card.append(create("p",title),create("strong",value),create("small",detail));return card;}
 function renderMetrics(report){
   const grid=$("#metric-grid");grid.hidden=!report;grid.replaceChildren();if(!report)return;
-  const m=report.metrics;grid.append(metric("Sources",m.source_count,m.distinct_domains+" domaines distincts"),metric("Preuves",m.evidence_count,m.cited_sources+" sources citées"),metric("Couverture des citations",m.citation_coverage_pct+"%","Indicateur structurel"),metric("Durée",dur(m.duration_ms),m.iterations+" itération(s) · "+report.engine));
+  const m=report.metrics;grid.append(metric("Sources",m.source_count,m.reviewed_sources!=null?m.reviewed_sources+" examinée(s) · "+m.distinct_domains+" domaines":m.distinct_domains+" domaines distincts"),metric("Preuves",m.evidence_count,m.cited_sources+" sources citées"),metric("Couverture des citations",m.citation_coverage_pct+"%","Indicateur structurel"),metric("Durée",dur(m.duration_ms),m.iterations+" itération(s) · "+report.engine));
 }
 function citation(sid){return button("["+sid+"]",()=>{
   selectTab("sources");
@@ -226,7 +227,11 @@ function renderSources(report){
   const list=create("div",null,"source-list");
   report.sources.forEach(s=>{
     const card=create("article",null,"source-card");card.dataset.sourceId=s.id;
-    const meta=create("div",null,"meta");meta.append(create("span",s.id,"tag"),create("span",s.domain,"muted"),create("span",({paper:"Publication",documentation:"Documentation",article:"Article",web:"Web"}[s.kind]||s.kind),"tag"));
+    const meta=create("div",null,"meta");meta.append(create("span",s.id,"tag"),create("span",s.domain,"muted"),create("span",({paper:"Académique",documentation:"Documentation",article:"Article",web:"Web"}[s.kind]||s.kind),"tag"));
+    if(report.metrics.reviewed_sources!=null){
+      meta.append(create("span",s.reviewed?"Examinée":"Collectée","tag"+(s.reviewed?" reviewed-tag":"")));
+      if(s.relevance_score!=null)meta.append(create("span","Pertinence "+Math.round(s.relevance_score*100)+"/100","rank-label"));
+    }
     card.append(meta,create("h3",s.title),create("p",s.snippet),safeLink(s.url,"Consulter la source ↗"));list.append(card);
   });pane.append(list);
 }
@@ -237,9 +242,34 @@ function renderContext(report){
   report.queries.forEach(q=>{queries.append(create("p","["+q.id+"] "+q.text),create("small",q.purpose));});pane.append(queries);
   const evidence=create("section",null,"context-block");evidence.append(create("h3","Preuves retenues · "+report.evidence.length));
   if(!report.evidence.length)evidence.append(create("p","Aucune preuve retenue."));
-  report.evidence.forEach(e=>{const p=create("p",e.claim);appendReferences(p,e.source_ids);evidence.append(p);});
+  report.evidence.forEach(e=>{
+    const item=create("div",null,"evidence-item");
+    const p=create("p",e.claim);appendReferences(p,e.source_ids);
+    if(e.id)item.append(create("small",e.id,"evidence-id"));
+    item.append(p);
+    if(e.supports?.length){
+      const details=create("details",null,"quote-details");
+      details.append(create("summary",(report.mode==="demo"?"Extraits du corpus local":"Extraits justificatifs")+" · "+e.supports.length));
+      e.supports.forEach(support=>{
+        const quote=create("blockquote",support.quote);appendReferences(quote,[support.source_id]);details.append(quote);
+      });
+      item.append(details);
+    }
+    evidence.append(item);
+  });
   pane.append(evidence);
   const quality=create("section",null,"context-block");quality.append(create("h3","Couverture des requêtes"),create("p",report.metrics.query_coverage_pct+"% des requêtes liées à des preuves retenues."),create("small","Ne mesure pas l’exactitude factuelle."));pane.append(quality);
+  const m=report.metrics;
+  if(m.quote_checks!=null){
+    const check=create("section",null,"context-block");
+    check.append(create("h3","Traçabilité des preuves"));
+    const line=create("div",null,"quality-detail");line.append(create("strong",m.accepted_quotes+" / "+m.quote_checks),create("span","Extraits exacts acceptés (toutes itérations)"));check.append(line);
+    const bar=create("div",null,"quality-track");const fill=create("div");fill.style.width=(m.quote_checks?100*m.accepted_quotes/m.quote_checks:0)+"%";bar.append(fill);check.append(bar);
+    check.append(create("small",report.mode==="demo"?"Extraits du corpus local, non vérifiés sur les pages originales.":"Contrôle textuel, pas une validation sémantique."));
+    const calls=create("div",null,"quality-detail");calls.append(create("strong",m.mean_citations_per_paragraph??"—"),create("span","Citations par paragraphe en moyenne"));check.append(calls);
+    const network=create("div",null,"quality-detail");network.append(create("strong",(m.model_calls??"—")+" / "+(m.search_calls??"—")),create("span","Appels Ollama / Tavily"));check.append(network);
+    pane.append(check);
+  }
 }
 function renderJob(){
   if(!state.job)return;

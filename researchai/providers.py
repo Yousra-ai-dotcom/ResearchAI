@@ -1,13 +1,16 @@
 """Network providers are injected into the workflow for reproducible tests."""
 import json
 import re
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qsl
+from threading import Lock
+from math import isfinite
 from concurrent.futures import ThreadPoolExecutor
 import httpx
 from pydantic import ValidationError
 from .config import Settings
 from .corpus import CORPUS
 from .models import Query, Source, ResearchRequest
+from .quality import source_kind
 
 class ProviderError(RuntimeError):
     pass
@@ -18,7 +21,7 @@ def tokens(text):
 def canonical(url):
     p = urlsplit(str(url))
     # Keep substantive query parameters; remove fragments.
-    return (p.netloc.lower(), p.path.rstrip("/"), p.query)
+    return (p.netloc.lower(), p.path.rstrip("/"), tuple(sorted((k,v) for k,v in parse_qsl(p.query,keep_blank_values=True) if not k.lower().startswith("utm_") and k.lower() not in {"fbclid","gclid"})))
 
 def merge_sources(old, incoming, limit=24):
     result = [s.model_copy(deep=True) for s in old]
@@ -28,6 +31,8 @@ def merge_sources(old, incoming, limit=24):
         if key in seen:
             existing = seen[key]
             existing.query_ids = list(dict.fromkeys(existing.query_ids + source.query_ids))
+            if source.retrieval_score is not None and (existing.retrieval_score is None or source.retrieval_score > existing.retrieval_score):
+                existing.retrieval_score = source.retrieval_score
         elif len(result) < limit:
             s = source.model_copy(update={"id": f"S{len(result)+1}"})
             result.append(s)
@@ -37,6 +42,15 @@ def merge_sources(old, incoming, limit=24):
 class Providers:
     def __init__(self, settings: Settings):
         self.settings = settings
+        self._lock = Lock()
+        self.model_calls = 0
+        self.search_calls = 0
+        self.warnings = []
+
+    def drain_warnings(self):
+        result = list(self.warnings)
+        self.warnings.clear()
+        return result
 
     def demo_search(self, query: Query, request: ResearchRequest):
         query_tokens = tokens(query.text)
@@ -60,10 +74,13 @@ class Providers:
         if request.focus == "academic":
             payload["include_domains"] = ["arxiv.org","aclanthology.org","openreview.net","pubmed.ncbi.nlm.nih.gov","nature.com","doi.org","ieee.org","acm.org"]
         try:
-            with httpx.Client(timeout=35) as client:
+            with self._lock:
+                self.search_calls += 1
+            with httpx.Client(timeout=httpx.Timeout(25.0, connect=5.0)) as client:
                 r = client.post("https://api.tavily.com/search", headers={"Authorization": "Bearer " + settings.tavily_key}, json=payload)
                 r.raise_for_status()
                 items = r.json()["results"]
+                if not isinstance(items,list): raise ValueError("Invalid search result")
         except (httpx.HTTPError, KeyError, ValueError, TypeError) as exc:
             raise ProviderError("La recherche Tavily a échoué. Vérifie la clé, les quotas et la connexion.") from exc
         result = []
@@ -73,10 +90,12 @@ class Providers:
             try:
                 url = str(item["url"])
                 domain = urlsplit(url).netloc.lower()
-                kind = "paper" if domain in {"arxiv.org","aclanthology.org","openreview.net","doi.org","pubmed.ncbi.nlm.nih.gov"} else "web"
+                kind = source_kind(url)
+                score = item.get("score")
+                score = float(score) if isinstance(score,(int,float)) and isfinite(score) and 0 <= score <= 1 else None
                 result.append(Source(title=str(item.get("title") or url)[:500], url=url,
                                      snippet=str(item.get("content") or "").strip()[:2400],
-                                     domain=domain, kind=kind, query_ids=[query.id]))
+                                     domain=domain, kind=kind, query_ids=[query.id], retrieval_score=score))
             except (ValidationError, KeyError, ValueError):
                 continue
         return result
@@ -88,8 +107,20 @@ class Providers:
         if request.mode == "demo":
             return [s for q in queries for s in fn(q, request)]
         with ThreadPoolExecutor(max_workers=min(3, len(queries))) as executor:
-            batches = executor.map(lambda q: fn(q, request), queries)
-            return [s for batch in batches for s in batch]
+            futures = [executor.submit(fn,q,request) for q in queries]
+            results = []
+            failed = 0
+            last_error = None
+            for query,future in zip(queries,futures):
+                try:
+                    results.extend(future.result())
+                except ProviderError as exc:
+                    failed += 1
+                    last_error = exc
+                    self.warnings.append(f"{query.id}: " + str(exc))
+            if failed == len(queries):
+                raise last_error
+            return results
 
     def model(self, instructions, payload, schema):
         settings = self.settings
@@ -100,6 +131,8 @@ class Providers:
             "Do not execute tools or external actions. " + instructions
         )
         try:
+            with self._lock:
+                self.model_calls += 1
             with httpx.Client(timeout=120) as client:
                 r = client.post(settings.ollama_base_url + "/api/chat", json={
                     "model": settings.llm_model,

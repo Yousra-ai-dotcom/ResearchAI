@@ -10,7 +10,10 @@ Workflow natif et LangGraph, boucle de recherche, connecteurs live, interface pr
 - Documenter le modèle, les versions, le corpus et les erreurs. Ne pas assimiler les indicateurs structurels à la vérité.
 - Lancer Docker et la CI GitHub sur ton propre compte.
 
-## v2 — extension recherche/production
+## v2 — qualité et performance
+Classement des sources, extraits exacts, citations dérivées des preuves, budgets de recherche, métriques cumulées et compatibilité des rapports V1.
+
+## v3 — extension recherche/production
 Index documentaire RAG, import PDF, synthèse multi-documents, export PDF mis en page côté serveur, agents de contradiction, annotations humaines, PostgreSQL et isolation multi-utilisateurs, file Redis/Celery, quotas, authentification, observabilité et déploiement sécurisé.
 
 ## Présentation pour le portfolio

@@ -33,9 +33,15 @@ try{
   await page.getByRole("button",{name:"Lancer la recherche"}).click();
   await page.getByText("Éléments documentés",{exact:true}).waitFor({timeout:20000});
   assert((await page.locator(".citation").count())>0);
+  await page.getByText("Traçabilité des preuves",{exact:true}).waitFor();
+  const detail=page.locator(".quote-details").first();
+  await detail.locator("summary").click();
+  assert(await detail.locator("blockquote").first().isVisible());
+  await detail.locator("summary").click();
   await shot("rapport");
   await page.locator(".citation").first().click();
   await page.locator(".source-card.highlight").waitFor();
+  assert((await page.locator(".reviewed-tag").count())>0);
   await shot("sources");
   await page.getByRole("tab",{name:"Journal"}).click();
   assert((await page.locator(".trace-item").count())>=8);

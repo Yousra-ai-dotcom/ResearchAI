@@ -2,10 +2,10 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from importlib.util import find_spec
-from researchai.models import ResearchRequest, Source, Evidence, Section, Paragraph
+from researchai.models import ResearchRequest, Source, SupportQuote
 from researchai.config import Settings
 from researchai.providers import Providers, merge_sources
-from researchai.agents import PlanDraft, QueryDraft, VerifyDraft, WriteDraft
+from researchai.agents import PlanDraft, QueryDraft, VerifyDraft, WriteDraft, EvidenceDraft, SectionDraft, ParagraphDraft
 from researchai.workflow import execute, Cancelled
 from researchai.export import markdown
 
@@ -23,11 +23,11 @@ class FakeLive(Providers):
             return PlanDraft(queries=[QueryDraft(text="RAG research",purpose="Find evidence")])
         if schema is VerifyDraft:
             self.verifications+=1
-            return VerifyDraft(evidence=[Evidence(claim="Evidence",source_ids=["S1"]),Evidence(claim="Fake",source_ids=["S99"])],
+            return VerifyDraft(evidence=[EvidenceDraft(claim="Evidence",supports=[SupportQuote(source_id="S1",quote="Relevant evidence 1")]),EvidenceDraft(claim="Fake",supports=[SupportQuote(source_id="S99",quote="Relevant evidence 99")])],
                 gaps=["Missing comparison"] if self.verifications==1 else [],
                 follow_up=[QueryDraft(text="RAG comparison",purpose="Fill gap")] if self.verifications==1 else [])
         if schema is WriteDraft:
-            return WriteDraft(title="Report",sections=[Section(title="Section",paragraphs=[Paragraph(text="Fabricated reference",source_ids=["S99"])])])
+            return WriteDraft(title="Report",sections=[SectionDraft(title="Section",paragraphs=[ParagraphDraft(evidence_id="E99")])])
         raise AssertionError("Unexpected schema")
 
 class WorkflowTests(unittest.TestCase):

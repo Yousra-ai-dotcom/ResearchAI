@@ -23,11 +23,14 @@ def canonical(url):
     # Keep substantive query parameters; remove fragments.
     return (p.netloc.lower(), p.path.rstrip("/"), tuple(sorted((k,v) for k,v in parse_qsl(p.query,keep_blank_values=True) if not k.lower().startswith("utm_") and k.lower() not in {"fbclid","gclid"})))
 
+def source_key(source):
+    return ("local",source.document_id,source.chunk_id) if source.kind=="local" else ("web",canonical(source.url))
+
 def merge_sources(old, incoming, limit=24):
     result = [s.model_copy(deep=True) for s in old]
-    seen = {canonical(s.url): s for s in result}
+    seen = {source_key(s): s for s in result}
     for source in incoming:
-        key = canonical(source.url)
+        key = source_key(source)
         if key in seen:
             existing = seen[key]
             existing.query_ids = list(dict.fromkeys(existing.query_ids + source.query_ids))
@@ -45,6 +48,8 @@ class Providers:
         self._lock = Lock()
         self.model_calls = 0
         self.search_calls = 0
+        self.document_search_calls = 0
+        self.document_index = None
         self.warnings = []
 
     def drain_warnings(self):
@@ -100,9 +105,25 @@ class Providers:
                 continue
         return result
 
+    def document_search(self, query, request):
+        from .documents import DocumentIndex, EmbeddingError
+        try:
+            if self.document_index is None:self.document_index=DocumentIndex(self.settings)
+            self.document_search_calls += 1
+            result,warnings=self.document_index.search(query,request.document_ids,request.retrieval,
+                limit={"quick":3,"standard":5,"deep":7}[request.depth])
+            self.warnings.extend(w for w in warnings if w not in self.warnings)
+            return result
+        except EmbeddingError as exc:raise ProviderError(str(exc)) from exc
+
     def search_many(self, queries, request):
         if not queries:
             return []
+        documents=[]
+        if request.mode in {"documents","hybrid"}:
+            for q in queries:
+                documents.extend(self.document_search(q,request))
+            if request.mode=="documents":return documents
         fn = self.demo_search if request.mode == "demo" else self.web_search
         if request.mode == "demo":
             return [s for q in queries for s in fn(q, request)]
@@ -118,9 +139,10 @@ class Providers:
                     failed += 1
                     last_error = exc
                     self.warnings.append(f"{query.id}: " + str(exc))
-            if failed == len(queries):
+            if failed == len(queries) and not documents:
                 raise last_error
-            return results
+            if failed==len(queries):self.warnings.append("Recherche web indisponible : documents locaux uniquement.")
+            return documents+results
 
     def model(self, instructions, payload, schema):
         settings = self.settings

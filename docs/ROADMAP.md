@@ -13,8 +13,14 @@ Workflow natif et LangGraph, boucle de recherche, connecteurs live, interface pr
 ## v2 — qualité et performance
 Classement des sources, extraits exacts, citations dérivées des preuves, budgets de recherche, métriques cumulées et compatibilité des rapports V1.
 
-## v3 — extension recherche/production
-Index documentaire RAG, import PDF, synthèse multi-documents, export PDF mis en page côté serveur, agents de contradiction, annotations humaines, PostgreSQL et isolation multi-utilisateurs, file Redis/Celery, quotas, authentification, observabilité et déploiement sécurisé.
+## v3 — RAG documentaire
+Import PDF/TXT/DOCX, chunking, embeddings, recherche lexicale, vectorielle et hybride, bibliothèque locale, mode extractif ou LLM, benchmark de récupération. FAISS optionnel.
+
+## v4 — Évaluation avancée
+Évaluation sémantique, annotations humaines, baseline, agents de contradiction et observabilité.
+
+## v5 — Production
+PostgreSQL, isolation multi-utilisateurs, file Redis/Celery, quotas, authentification, déploiement sécurisé et export PDF côté serveur.
 
 ## Présentation pour le portfolio
 Un assistant de recherche multi-agents qui combine planification, collecte documentaire, revue des preuves, synthèse et contrôle structurel des citations. Le pipeline LangGraph peut reformuler la recherche dans un budget borné. Le backend FastAPI expose des traces en temps réel et persiste les résultats dans SQLite.

@@ -12,7 +12,7 @@ def compare(before: ResearchReport, after: ResearchReport):
     def mean_citations(r):
         paragraphs=[p for s in r.sections for p in s.paragraphs]
         return round(sum(len(p.source_ids) for p in paragraphs)/max(1,len(paragraphs)),2)
-    fields=("source_count","reviewed_sources","evidence_count","cited_sources","citation_coverage_pct",
+    fields=("document_sources","web_sources","document_search_calls","source_count","reviewed_sources","evidence_count","cited_sources","citation_coverage_pct",
             "query_coverage_pct","duration_ms","iterations","model_calls","search_calls","quote_checks","accepted_quotes")
     rows={k:{"v1":getattr(before.metrics,k),"v2":getattr(after.metrics,k)} for k in fields}
     rows["mean_citations_per_paragraph"]={"v1":mean_citations(before),"v2":mean_citations(after)}

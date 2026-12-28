@@ -17,6 +17,8 @@ class Settings:
     ollama_base_url: str = "http://localhost:11434"
     llm_model: str = ""
     engine: str = "auto"
+    embedding_model: str = "bge-m3"
+    vector_backend: str = "auto"
     max_active_jobs: int = 2
     max_queued_jobs: int = 12
 
@@ -28,6 +30,8 @@ class Settings:
             tavily_key=os.getenv("TAVILY_API_KEY", ""),
             ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/"),
             llm_model=os.getenv("LLM_MODEL", ""),
+            embedding_model=os.getenv("EMBEDDING_MODEL", "bge-m3"),
+            vector_backend=os.getenv("RESEARCHAI_VECTOR_BACKEND", "auto"),
             engine=os.getenv("RESEARCHAI_ENGINE", "auto"),
         )
 

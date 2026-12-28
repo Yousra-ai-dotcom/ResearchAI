@@ -1,0 +1,11 @@
+ResearchAI — Notes de démonstration sur le RAG
+
+Le Retrieval-Augmented Generation (RAG) combine une étape de recherche documentaire avec une étape de génération. La question est transformée en représentation vectorielle, puis des passages pertinents sont récupérés dans un corpus. Ces passages forment le contexte transmis au modèle de génération.
+
+Le chunking consiste à découper un document en passages de taille contrôlée. Un chevauchement entre deux passages conserve une partie du contexte aux frontières. Dans ResearchAI, les PDF sont découpés sans franchir les limites des pages afin de garder les numéros de page dans les citations.
+
+Une recherche lexicale compare les mots présents dans la question et les documents. Une recherche sémantique compare les embeddings, ce qui peut retrouver des contenus exprimés avec d'autres mots. Une recherche hybride combine les deux scores pour profiter de leurs complémentarités.
+
+Un rapport avec citations doit permettre de retrouver les passages originaux. La vérification textuelle confirme qu'un extrait figure dans la source retenue, mais elle ne prouve pas que l'affirmation est vraie ou correctement déduite du passage. Une évaluation indépendante est donc nécessaire.
+
+Pour évaluer la récupération, on peut annoter les documents pertinents pour un ensemble de questions et mesurer Hit@k et le rang réciproque moyen. L'évaluation de la génération doit être distinguée de celle de la recherche.

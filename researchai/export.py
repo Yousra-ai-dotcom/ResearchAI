@@ -14,7 +14,7 @@ def markdown(report: ResearchReport) -> str:
             for support in e.supports:
                 out.append(f"  - [{support.source_id}] « {support.quote} »")
         out.append("")
-    out+=["## Sources"]+[f"- [{s.id}] {s.title} — {s.url}" for s in report.sources]
+    out+=["## Sources"]+[f"- [{s.id}] {s.title} — {s.location or 'Passage local'} (document {s.document_id}, extrait {s.chunk_id})" if s.kind=="local" else f"- [{s.id}] {s.title} — {s.url}" for s in report.sources]
     out+=["","## Limites"]+["- "+w for w in report.warnings+report.gaps]
     out+=["","## Indicateurs (structurels)"]+[f"- {k}: {v}" for k,v in report.metrics.model_dump().items()]
     return "\n".join(out)+"\n"

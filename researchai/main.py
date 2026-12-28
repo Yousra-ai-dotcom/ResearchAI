@@ -14,6 +14,7 @@ from .storage import Store, TERMINAL
 from .jobs import Jobs
 from .workflow import engine_name
 from .export import markdown
+from .documents import DocumentIndex, DocumentError, DuplicateDocument, EmbeddingError, MAX_BYTES, vector_engine
 
 class Pin(BaseModel):
     pinned:bool
@@ -24,6 +25,7 @@ def create_app(settings=None,provider_factory=None):
     async def lifespan(app):
         app.state.store=Store(settings.db_path)
         app.state.store.recover()
+        app.state.documents=DocumentIndex(settings)
         app.state.jobs=Jobs(app.state.store,settings,provider_factory)
         yield
         await asyncio.to_thread(app.state.jobs.close)
@@ -54,12 +56,56 @@ def create_app(settings=None,provider_factory=None):
         try: engine=engine_name(settings)
         except (RuntimeError,ValueError): engine="unavailable"
         return {"status":"ok","version":__version__,"engine":engine,"live_configured":settings.live_configured,
-                "model":settings.llm_model or None,"demo":True,"storage":"SQLite","max_active_jobs":settings.max_active_jobs}
+                "model":settings.llm_model or None,"embedding_model":settings.embedding_model,"document_count":len(app.state.documents.list()),"demo":True,"storage":"SQLite","max_active_jobs":settings.max_active_jobs}
+
+    @app.get("/api/documents")
+    def docs():
+        items=app.state.documents.list()
+        try: backend=vector_engine(settings.vector_backend)
+        except EmbeddingError: backend="indisponible"
+        return {"items":items,"embedding_model":settings.embedding_model,"vector_backend":backend,"total_chunks":sum(d["chunks"] for d in items)}
+
+    @app.post("/api/documents",status_code=201)
+    async def upload(request:Request,filename:str=Query(...,max_length=200),semantic:bool=False):
+        # Raw bytes: no user-controlled filesystem path, no retained original upload.
+        if request.headers.get("content-type","").split(";")[0]!="application/octet-stream":
+            raise HTTPException(415,"Utilise un envoi binaire application/octet-stream.")
+        raw=bytearray()
+        async for block in request.stream():
+            if len(raw)+len(block)>MAX_BYTES:raise HTTPException(413,"Fichier limité à 10 Mo.")
+            raw.extend(block)
+        try:return await asyncio.to_thread(app.state.documents.ingest,filename,bytes(raw),semantic)
+        except DuplicateDocument as exc:raise HTTPException(409,str(exc)) from exc
+        except DocumentError as exc:raise HTTPException(422,str(exc)) from exc
+        except EmbeddingError as exc:raise HTTPException(503,str(exc)) from exc
+
+    @app.get("/api/documents/{doc_id}/passages")
+    def passages(doc_id:str,limit:int=Query(20,ge=1,le=50),offset:int=Query(0,ge=0)):
+        result=app.state.documents.passages(doc_id,limit,offset)
+        if result is None:raise HTTPException(404,"Document introuvable.")
+        return {"items":result}
+
+    @app.post("/api/documents/{doc_id}/embeddings")
+    async def reindex(doc_id:str):
+        try:return await asyncio.to_thread(app.state.documents.embed_document,doc_id)
+        except DocumentError as exc:raise HTTPException(404,str(exc)) from exc
+        except EmbeddingError as exc:raise HTTPException(503,str(exc)) from exc
+
+    @app.delete("/api/documents/{doc_id}",status_code=204)
+    def remove_document(doc_id:str):
+        if not app.state.documents.delete(doc_id):raise HTTPException(404,"Document introuvable.")
+        return Response(status_code=204)
 
     @app.post("/api/research",status_code=202)
     def start(data:ResearchRequest):
-        if data.mode=="live" and not settings.live_configured:
+        if data.mode in {"live","hybrid"} and not settings.live_configured:
             raise HTTPException(503,"Mode live non configuré. Renseigne .env sur le serveur.")
+        if data.mode in {"documents","hybrid"}:
+            available={d["id"] for d in app.state.documents.list()}
+            if not available:raise HTTPException(409,"Importe au moins un document dans la bibliothèque.")
+            if not set(data.document_ids)<=available:raise HTTPException(404,"Un document sélectionné n’est plus disponible.")
+            if data.mode=="documents" and data.document_answer=="llm" and not settings.llm_model:
+                raise HTTPException(503,"Configure LLM_MODEL ou sélectionne les passages originaux.")
         try:
             engine_name(settings)
             job_id=app.state.jobs.submit(data)

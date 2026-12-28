@@ -71,3 +71,6 @@ Ces métriques ne sont pas des scores de confiance ni une preuve de factualité.
 
 ## Menaces et améliorations
 Données externes non fiables, contenus malveillants, hallucinations et mauvaises citations : limitation du corps envoyé au modèle, contrats structurés et contrôles déterministes. Pas d'outil arbitraire ni de navigation vers les URL proposée par le modèle sur le serveur ; les liens ne sont ouverts que par l'utilisateur. Le serveur est local et ne doit pas être partagé sans authentification, isolation, quotas, limites de taille et supervision.
+
+## V3 — Documents et RAG
+Voir [V3.md](V3.md) pour le pipeline, les nouveaux modes, les tables documentaires et les limites.

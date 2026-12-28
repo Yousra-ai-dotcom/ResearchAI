@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1b302e">
   <title>ResearchAI — Espace de recherche</title>
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=3.0.0">
+  <script src="/app.js?v=3.0.0" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Aller au contenu</a>
@@ -16,6 +16,7 @@
       <button type="button" id="new-research" class="new-btn"><span aria-hidden="true">＋</span> Nouvelle recherche</button>
       <nav class="navigation" aria-label="Navigation principale">
         <button type="button" data-view="workspace" class="nav active"><span aria-hidden="true">⌕</span> Espace de recherche</button>
+        <button type="button" data-view="documents" class="nav"><span aria-hidden="true">▤</span> Bibliothèque <span id="doc-nav-count" class="nav-count">0</span></button>
         <button type="button" data-view="history" class="nav"><span aria-hidden="true">◷</span> Historique <span id="nav-count" class="nav-count">0</span></button>
         <button type="button" data-view="insights" class="nav"><span aria-hidden="true">▥</span> Statistiques</button>
         <button type="button" data-view="settings" class="nav"><span aria-hidden="true">⚙</span> Configuration</button>
@@ -48,7 +49,7 @@
                   <label for="question">Question</label>
                   <div class="textarea-wrap"><textarea id="question" minlength="10" maxlength="600" required rows="5" placeholder="Ex. Comment les systèmes agentiques et le RAG peuvent-ils se compléter ?"></textarea><span class="counter" id="counter">0 / 600</span></div>
                   <div class="form-grid">
-                    <div><label for="mode">Source de recherche</label><select id="mode"><option value="demo">Corpus de démonstration</option><option value="live" disabled>Web + LLM local</option></select></div>
+                    <div><label for="mode">Source de recherche</label><select id="mode"><option value="demo">Corpus de démonstration</option><option value="live" disabled>Web + LLM local</option><option value="documents">Documents locaux (RAG)</option><option value="hybrid" disabled>Web + documents (hybride)</option></select></div>
                     <div><label for="language">Langue du rapport</label><select id="language"><option value="fr">Français</option><option value="en">English</option></select></div>
                   </div>
                   <fieldset><legend>Profondeur</legend><div class="depth-options" id="depth-options">
@@ -57,6 +58,12 @@
                     <label class="depth"><input type="radio" name="depth" value="deep"><span><b>Approfondie</b><small>3 itérations max.</small></span></label>
                   </div></fieldset>
                   <label for="focus">Type de sources</label><select id="focus"><option value="general">Générales et scientifiques</option><option value="academic">Académiques uniquement</option></select>
+                  <div id="doc-options" class="doc-options" hidden>
+                    <div class="doc-options-heading"><b>Corpus documentaire</b><button type="button" class="text-btn" data-view="documents">Gérer les documents →</button></div>
+                    <div id="doc-selection" class="doc-selection"></div><p class="help">Sans sélection, tous les documents sont recherchés.</p>
+                    <div class="form-grid"><div><label for="retrieval">Méthode de recherche</label><select id="retrieval"><option value="hybrid">Hybride (vecteurs + mots-clés)</option><option value="lexical">Mots-clés uniquement</option><option value="semantic">Sémantique uniquement</option></select></div>
+                    <div id="answer-option"><label for="document-answer">Type de réponse</label><select id="document-answer"><option value="extractive">Passages originaux (sans LLM)</option><option value="llm">Synthèse avec Ollama</option></select></div></div>
+                  </div>
                   <p id="mode-note" class="help">Le mode démo utilise un corpus local limité sur l'IA, sans appels externes.</p>
                   <button class="primary-btn" id="submit-btn" type="submit">Lancer la recherche <span aria-hidden="true">→</span></button>
                 </form>
@@ -110,18 +117,37 @@
         <section id="insights-view" class="view" hidden>
           <div class="page-heading"><div><h1>Statistiques</h1><p>Analyse tes recherches et les indicateurs structurels de citation.</p></div><button id="refresh-stats" class="secondary-btn">↻ Actualiser</button></div>
           <div id="stats-grid" class="metric-grid"></div>
-          <div class="insights-grid"><section class="card chart-card"><h2>État des recherches</h2><div id="status-bars" class="bars"></div></section><section class="card chart-card"><h2>Modes d'exécution</h2><div id="mode-bars" class="bars"></div><p class="help">Les statistiques démo et live doivent être interprétées séparément.</p></section></div>
+          <div class="insights-grid"><section class="card chart-card"><h2>État des recherches</h2><div id="status-bars" class="bars"></div></section><section class="card chart-card"><h2>Modes d'exécution</h2><div id="mode-bars" class="bars"></div><p class="help">Les quatre modes doivent être interprétés séparément.</p></section></div>
           <section class="card methodology"><h2>Interprétation</h2><p>La couverture des citations indique la proportion de paragraphes munis d'au moins une référence, pas la fiabilité factuelle du rapport. Le nombre de sources et la durée sont également des indicateurs opérationnels.</p></section>
+        </section>
+        <section id="documents-view" class="view" hidden>
+          <div class="page-heading"><div><h1>Bibliothèque documentaire</h1><p>Indexe tes documents et retrouve les passages utiles à tes recherches.</p></div><button class="secondary-btn" id="doc-refresh">↻ Actualiser</button></div>
+          <div class="document-metrics" id="doc-metrics"></div>
+          <div class="library-grid">
+            <section class="card upload-card"><div class="card-header"><div><h2>Importer un document</h2><p>PDF, TXT ou DOCX · 10 Mo maximum</p></div></div>
+              <form id="doc-upload"><label for="doc-file" class="dropzone" id="dropzone"><span class="file-symbol" aria-hidden="true">▤</span><strong>Choisir ou déposer un fichier</strong><small id="file-name">PDF, TXT, DOCX</small><input id="doc-file" type="file" accept=".pdf,.txt,.docx"></label>
+              <label class="embedding-toggle"><input type="checkbox" id="doc-semantic" checked><span><b>Créer les embeddings locaux</b><small id="embedding-label">Ollama · bge-m3</small></span></label>
+              <p class="help">Décoche si Ollama ou le modèle d'embeddings n'est pas disponible. Tu pourras utiliser la recherche lexicale.</p>
+              <button type="submit" id="upload-btn" class="primary-btn">Indexer le document <span aria-hidden="true">→</span></button>
+              <p id="upload-state" class="help" role="status"></p></form>
+              <div class="privacy-note"><b>Stockage local</b><p>Le texte extrait et les vecteurs sont enregistrés dans SQLite. Les fichiers originaux ne sont pas conservés. Les PDF scannés nécessitent un OCR externe.</p></div>
+            </section>
+            <section class="card library-list-card"><div class="card-header"><div><h2>Documents indexés</h2><p id="library-summary">Chargement…</p></div></div>
+              <input type="search" id="doc-filter" placeholder="Filtrer par nom…" aria-label="Filtrer les documents"><div id="doc-list" class="doc-list"></div>
+            </section>
+          </div>
+          <section id="preview-card" class="card preview-card" hidden><div class="card-header"><div><h2 id="preview-title">Passages</h2><p id="preview-caption">Texte extrait du document</p></div><button class="secondary-btn" id="preview-close">Fermer</button></div><div id="preview-list"></div><button class="secondary-btn" id="preview-more" hidden>Afficher les passages suivants</button></section>
         </section>
         <section id="settings-view" class="view" hidden>
           <div class="page-heading"><div><h1>Configuration</h1><p>Connecteurs, moteur d'orchestration et environnement local.</p></div><button id="refresh-health" class="secondary-btn">↻ Actualiser</button></div>
           <div id="settings-cards" class="settings-grid"></div>
           <section class="card setup-card"><h2>Activer la recherche réelle</h2><ol><li>Installe Ollama et lance un modèle compatible avec les sorties structurées, par exemple Qwen2.5.</li><li>Obtiens une clé API Tavily sur le site du fournisseur.</li><li>Copie <code>.env.example</code> dans <code>.env</code> à la racine du projet et renseigne les variables.</li><li>Redémarre le serveur FastAPI puis actualise cette page.</li></ol><pre><code>OLLAMA_BASE_URL=http://localhost:11434
 LLM_MODEL=qwen2.5:3b
+EMBEDDING_MODEL=bge-m3
 TAVILY_API_KEY=ta_cle_privee
 RESEARCHAI_ENGINE=auto</code></pre><p class="help">Les secrets restent côté serveur. Ne saisis pas d'informations confidentielles dans une recherche live. Application prévue pour un accès local.</p><div class="settings-links"><a href="https://ollama.com/" target="_blank" rel="noopener noreferrer">Ollama ↗</a><a href="https://tavily.com/" target="_blank" rel="noopener noreferrer">Tavily ↗</a><a href="/docs" target="_blank" rel="noopener noreferrer">API Swagger ↗</a></div></section>
         </section>
-        <footer>ResearchAI <span>v2.0</span><span>·</span> Yousra Ameur — AI Engineering</footer>
+        <footer>ResearchAI <span>v3.0</span><span>·</span> Yousra Ameur — AI Engineering</footer>
       </div>
     </main>
   </div>

@@ -1,7 +1,7 @@
 # ResearchAI
 
 **Assistant de recherche multi-agents avec preuves et citations traçables**  
-Projet personnel d'AI Engineering — Yousra Ameur. **Version 2.0.0**.
+Projet personnel d'AI Engineering — Yousra Ameur. **Version 3.0.0**.
 
 ResearchAI transforme une question en un rapport structuré, avec un plan de recherche, une collecte de sources, une revue des preuves, des citations cliquables et un journal des agents. Le projet inclut API, interface, stockage, orchestration, tests, benchmark démo, Docker et CI.
 
@@ -28,6 +28,16 @@ Sur Windows : utilise `.venv\Scripts\Activate.ps1` dans PowerShell et `Copy-Item
 
 Option sans LangGraph (si installation difficile) : `pip install -r requirements-base.txt` puis `RESEARCHAI_ENGINE=native` dans `.env`. Les mêmes étapes et limites de recherche sont exécutées par le moteur Python natif.
 
+## Nouveautés V3 — RAG documentaire
+- Bibliothèque locale PDF, TXT, DOCX ; passage cité et page PDF conservée.
+- Extraction, chunking, embeddings Ollama (bge-m3), index persistant SQLite et FAISS exact optionnel.
+- Trois stratégies de recherche documentaire : lexicale, sémantique, fusion hybride.
+- Quatre modes : démonstration, web, documents, web + documents. Le mode extractif ne requiert aucun LLM ni service payant.
+- Import, prévisualisation, vectorisation et suppression des documents dans l'interface.
+- Évaluation de récupération annotée (Hit@1, Hit@3, MRR@3).
+
+Pour mettre à jour une V2 et lancer le RAG, suivre [le guide V3](docs/V3.md).
+
 ## Nouveautés V2
 
 - Classement hybride : score de recherche, recouvrement lexical et type de domaine ; sélection de sources diversifiées.
@@ -41,7 +51,7 @@ Voir [notes de version et protocole de comparaison](docs/V2.md). La traçabilit�
 
 ## Fonctionnalités
 
-- Interface responsive avec thème clair/sombre, quatre vues : recherche, historique, statistiques, configuration.
+- Interface responsive avec thème clair/sombre, cinq vues : recherche, bibliothèque, historique, statistiques, configuration.
 - Trois profondeurs : rapide (1 itération max.), standard (2), approfondie (3).
 - Rapports français ou anglais, recherche générale ou sources académiques.
 - Quatre nœuds spécialisés : Planner, Researcher, Verifier, Writer ; boucle de reformulation bornée en live.
@@ -94,7 +104,7 @@ Redémarre FastAPI. Sélectionne « Web + LLM local » dans la page Recherche. L
 
 ![Rapport avec preuves](docs/screenshots/rapport.png)
 
-Captures de la V1 (illustratives ; la V2 ajoute le classement et la traçabilité). Les captures supplémentaires (sources, historique, statistiques, thème sombre et mobile) sont dans `docs/screenshots/`.
+Captures de la V1 (illustratives ; la V2 ajoute le classement et la traçabilité, la V3 la bibliothèque documentaire). Les captures supplémentaires (sources, historique, statistiques, thème sombre et mobile) sont dans `docs/screenshots/`.
 
 ## Architecture
 

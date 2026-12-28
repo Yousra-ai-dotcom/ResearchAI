@@ -63,7 +63,7 @@ class Planner:
                 used.add(query)
                 if len(drafts) >= limit:
                     break
-        elif request.depth == "quick":
+        elif request.mode == "documents" or request.depth == "quick":
             drafts = [QueryDraft(text=request.question[:300], purpose=text(request,"Question principale","Primary question"))]
         else:
             result = self.providers.model(
@@ -85,14 +85,15 @@ class Verifier:
     def run(self, request, sources, queries):
         if not sources:
             return [], [text(request,"Aucune source pertinente trouvée.","No relevant source found.")], [], 0, 0
-        if request.mode == "demo":
+        if request.mode == "demo" or (request.mode=="documents" and request.document_answer=="extractive"):
             evidence = []
             for s in sources:
                 quote = s.snippet[:600]
                 if exact_support(quote,s.snippet):
-                    evidence.append(Evidence(id=f"E{len(evidence)+1}",claim=s.snippet,source_ids=[s.id],
+                    evidence.append(Evidence(id=f"E{len(evidence)+1}",claim=quote if request.mode=="documents" else s.snippet,source_ids=[s.id],
                         query_ids=s.query_ids,supports=[SupportQuote(source_id=s.id,quote=quote)]))
-            return evidence, [text(request,"Corpus local limité : aucune validation externe.","Limited local corpus: no external verification.")], [], len(sources), len(evidence)
+            note=text(request,"Passages originaux extraits, sans génération ni validation sémantique.","Original extracted passages, without generation or semantic verification.") if request.mode=="documents" else text(request,"Corpus local limité : aucune validation externe.","Limited local corpus: no external verification.")
+            return evidence, [note], [], len(sources), len(evidence)
         # Only the supplied excerpt can be credited as evidence.
         excerpts = [s.model_copy(update={"snippet":s.snippet[:1000]}) for s in sources]
         result = self.providers.model(
@@ -122,7 +123,7 @@ class Writer:
                 for i in range(0,len(evidence),6)]
 
     def run(self, request, evidence, gaps):
-        if request.mode == "demo" or not evidence:
+        if request.mode == "demo" or (request.mode=="documents" and request.document_answer=="extractive") or not evidence:
             return request.question,self.fallback(request,evidence),False
         try:
             result = self.providers.model(

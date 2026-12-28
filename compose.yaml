@@ -6,6 +6,8 @@ services:
     environment:
       OLLAMA_BASE_URL: ${DOCKER_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       LLM_MODEL: ${LLM_MODEL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
+      RESEARCHAI_VECTOR_BACKEND: ${RESEARCHAI_VECTOR_BACKEND:-auto}
       TAVILY_API_KEY: ${TAVILY_API_KEY:-}
       RESEARCHAI_ENGINE: ${RESEARCHAI_ENGINE:-auto}
     extra_hosts:

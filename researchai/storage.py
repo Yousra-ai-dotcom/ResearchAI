@@ -145,5 +145,5 @@ class Store:
             "evidence":sum(r["metrics"]["evidence_count"] for r in reports),
             "mean_duration_ms":round(sum(r["metrics"]["duration_ms"] for r in reports)/max(1,len(reports))),
             "mean_citation_coverage_pct":round(sum(r["metrics"]["citation_coverage_pct"] for r in reports)/max(1,len(reports))),
-            "demo":sum(r["mode"]=="demo" for r in reports),"live":sum(r["mode"]=="live" for r in reports),
+            "demo":sum(r["mode"]=="demo" for r in reports),"live":sum(r["mode"]=="live" for r in reports),"documents":sum(r["mode"]=="documents" for r in reports),"hybrid":sum(r["mode"]=="hybrid" for r in reports),
         }

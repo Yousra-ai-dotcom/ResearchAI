@@ -1,7 +1,7 @@
 from typing import Literal
 from pydantic import BaseModel, Field, HttpUrl, field_validator
 
-Mode = Literal["demo", "live"]
+Mode = Literal["demo", "live", "documents", "hybrid"]
 Depth = Literal["quick", "standard", "deep"]
 Language = Literal["fr", "en"]
 
@@ -12,6 +12,9 @@ class ResearchRequest(BaseModel):
     depth: Depth = "standard"
     language: Language = "fr"
     focus: Literal["general", "academic"] = "general"
+    document_ids: list[str] = Field(default_factory=list, max_length=100)
+    retrieval: Literal["lexical", "semantic", "hybrid"] = "hybrid"
+    document_answer: Literal["extractive", "llm"] = "extractive"
 
     @field_validator("question", mode="before")
     @classmethod
@@ -28,14 +31,18 @@ class Query(BaseModel):
 class Source(BaseModel):
     id: str = ""
     title: str = Field(min_length=1, max_length=500)
-    url: HttpUrl
+    url: HttpUrl | None = None
     snippet: str = Field(min_length=1, max_length=2400)
     domain: str = ""
     query_ids: list[str] = Field(default_factory=list)
-    kind: Literal["paper", "documentation", "article", "web"] = "web"
+    kind: Literal["paper", "documentation", "article", "web", "local"] = "web"
     retrieval_score: float | None = Field(default=None, ge=0, le=1)
     relevance_score: float | None = Field(default=None, ge=0, le=1)
     reviewed: bool = False
+    document_id: str | None = None
+    chunk_id: str | None = None
+    location: str | None = None
+    page: int | None = None
 
 
 class SupportQuote(BaseModel):
@@ -77,6 +84,9 @@ class Metrics(BaseModel):
     mean_citations_per_paragraph: float | None = None
     model_calls: int | None = None
     search_calls: int | None = None
+    document_sources: int | None = None
+    web_sources: int | None = None
+    document_search_calls: int | None = None
     stage_durations_ms: dict[str, int] = Field(default_factory=dict)
 
 

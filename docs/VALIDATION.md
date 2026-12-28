@@ -26,3 +26,10 @@ Les captures d'écran montrent un rapport démo calculé par l'application, et n
 - Test Playwright/Chromium réussi : parcours complet et affichage des nouveaux extraits dépliables, étiquettes de sources examinées et indicateurs de traçabilité.
 - Syntaxe JavaScript vérifiée. Les changements de compatibilité Python 3.10 (timezone et TypedDict) sont inclus et la matrice CI a été étendue ; l'exécution locale de ces tests a eu lieu sous Python 3.12.
 - Aucun appel réel à Ollama ni Tavily n'a été effectué pour cette validation. Le gain de temps live et la qualité des affirmations doivent être évalués sur le Mac avec le protocole V2.
+
+## V3.0 — validation locale
+- 40 tests Python réussis sous Python 3.12, dont scénarios V1/V2, parsing TXT/PDF/DOCX, vraie numérotation PDF, déduplication, persistence SQLite, sélection, recherche vectorielle sur vecteurs de test, mélange local/web simulé, absence de reformulation web à partir des documents, et export après suppression.
+- Calcul vectoriel exact testé en Python et avec FAISS 1.16.1 installé dans l'environnement de validation Linux ; le paquet FAISS reste facultatif. Contrat HTTP Ollama testé avec réponse simulée.
+- Corpus démo : 12/12 scénarios de présence/absence et d'intégrité des citations. Benchmark lexical synthétique : 6 questions, Hit@1 = 6/6, Hit@3 = 6/6, MRR@3 = 1.0.
+- Test Chromium : navigation existante, import TXT, affichage des passages, recherche RAG extractive, citation locale et suppression. Syntaxe JavaScript vérifiée.
+- **Non testé ici** : exécution réelle de bge-m3 et Qwen sur le Mac, recherche Tavily live, OCR et déploiement Docker sur ARM. Les résultats sémantiques réels doivent être mesurés avec `python -m evals.retrieval --semantic`.

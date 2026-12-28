@@ -43,12 +43,17 @@ def execute(request: ResearchRequest, settings: Settings, providers: Providers |
     stage_ms = {}
     model_start = p.model_calls
     search_start = p.search_calls
+    doc_start = p.document_search_calls
     max_rounds = {"quick":1, "standard":2, "deep":3}[request.depth]
     warnings = [text(request,"Mode démo : corpus local, aucun LLM ni recherche Internet.","Demo mode: local corpus, no LLM or web searches.")] if request.mode == "demo" else [
         text(request,"Les sources web et l'évaluation du LLM ne garantissent pas l'exactitude des affirmations. Consulte les pages originales.",
              "Web snippets and LLM review do not guarantee factual accuracy. Consult original pages."),
         text(request,"Les extraits sont contrôlés textuellement ; leur présence ne prouve ni la véracité ni le lien logique avec l’affirmation.",
              "Quotes are checked textually; their presence does not prove truth or logical entailment.")]
+    if request.mode=="documents":
+        warnings=[text(request,"Recherche dans les documents locaux uniquement. Le classement est un indicateur de pertinence, pas de vérité.","Local documents only. Ranking measures relevance, not truth.")]
+    elif request.mode=="hybrid":
+        warnings.append(text(request,"Les requêtes web dérivent uniquement de la question initiale ; aucun passage local n’est utilisé pour reformuler des requêtes Tavily.","Web queries derive only from the original question; local passages are never used to reformulate Tavily queries."))
     initial: State = {"queries": [], "pending":[], "sources":[], "evidence":[], "gaps":[], "follow_up":[],
                       "iteration":0,"warnings":warnings,"checked":0,"accepted":0}
 
@@ -74,13 +79,23 @@ def execute(request: ResearchRequest, settings: Settings, providers: Providers |
     def researcher(s):
         incoming = tracked("researcher",f"Collecte — itération {s['iteration']+1}",
                            lambda:p.search_many(s["pending"],request),lambda v:f"{len(v)} résultat(s) avant déduplication")
+        if request.mode=="hybrid":
+            # Reserve capacity for both types before global deduplication.
+            local=merge_sources([], [v for v in incoming if v.kind=="local"],limit=12)
+            web=merge_sources([], [v for v in incoming if v.kind!="local"],limit=12)
+            incoming=local+web
         merged = merge_sources(s["sources"],incoming)
         emit("researcher","info",f"{len(merged)} source(s) distincte(s)",None)
         return {"sources":merged,"iteration":s["iteration"]+1,"warnings":s["warnings"]+p.drain_warnings()}
 
     def verifier(s):
         ranked = rank_sources(request.question,s["queries"],s["sources"],request.focus=="academic")
-        selected = ranked if request.mode=="demo" else select_sources(ranked,{"quick":4,"standard":6,"deep":8}[request.depth])
+        limit={"quick":4,"standard":6,"deep":8}[request.depth]
+        if request.mode=="hybrid":
+            local=[src for src in ranked if src.kind=="local"];web=[src for src in ranked if src.kind!="local"]
+            selected=select_sources(local,limit//2)+select_sources(web,limit//2)
+            selected+=select_sources(ranked,limit-len(selected),exclude=[src.id for src in selected])
+        else:selected = ranked if request.mode=="demo" else select_sources(ranked,limit)
         selected_ids = {src.id for src in selected}
         ev,gaps,follow,checked,accepted = tracked("verifier",f"Contrôle textuel de {len(selected)} source(s)",
                             lambda:Verifier(p).run(request,selected,s["queries"]),
@@ -90,7 +105,7 @@ def execute(request: ResearchRequest, settings: Settings, providers: Providers |
                 "checked":s["checked"]+checked,"accepted":s["accepted"]+accepted}
 
     def needs_more(s):
-        if request.mode == "demo" or s["iteration"] >= max_rounds:
+        if request.mode in {"demo","documents","hybrid"} or s["iteration"] >= max_rounds:
             return "write"
         unique = {q.text.casefold().strip() for q in s["queries"]}
         has_follow = any(d.text.casefold().strip() not in unique for d in s["follow_up"])
@@ -159,7 +174,8 @@ def execute(request: ResearchRequest, settings: Settings, providers: Providers |
         reviewed_sources=sum(src.reviewed for src in state["sources"]),
         quote_checks=state["checked"],accepted_quotes=state["accepted"],
         mean_citations_per_paragraph=round(sum(len(para.source_ids) for para in paragraphs)/max(1,len(paragraphs)),2),
-        model_calls=p.model_calls-model_start,search_calls=p.search_calls-search_start,stage_durations_ms=stage_ms)
+        model_calls=p.model_calls-model_start,search_calls=p.search_calls-search_start,stage_durations_ms=stage_ms,
+        document_sources=sum(src.kind=="local" for src in state["sources"]),web_sources=sum(src.kind!="local" for src in state["sources"]) if request.mode!="demo" else 0,document_search_calls=p.document_search_calls-doc_start)
     emit("quality","completed","Contrôle textuel et structurel terminé",None)
     return ResearchReport(question=request.question,mode=request.mode,depth=request.depth,language=request.language,
             engine=engine,title=state["title"],sections=state["sections"],sources=state["sources"],queries=state["queries"],
